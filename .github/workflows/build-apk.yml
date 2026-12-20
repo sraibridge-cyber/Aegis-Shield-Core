@@ -300,7 +300,7 @@ jobs:
           set -euo pipefail
           node <<'NODE'
           const fs = require('fs');
-          const WANT = 23;
+          const WANT = 26;
           const candidates = ['cap/android/variables.gradle', 'cap/android/build.gradle', 'cap/android/app/build.gradle'];
           const patched = [];
           for (const p of candidates) {
@@ -337,6 +337,20 @@ jobs:
           console.log('MINSDK OK: no declared minSdkVersion below ' + WANT + (patched.length ? ' (patched: ' + patched.join(', ') + ')' : ' (nothing to patch)'));
           NODE
           grep -rn "minSdk" cap/android/variables.gradle cap/android/build.gradle cap/android/app/build.gradle 2>/dev/null || true
+      - name: Wire the native monitor into the Capacitor project
+        run: |
+          set -euo pipefail
+          test -f scripts/wire-native-monitor.sh
+          test -f scripts/wire-native-monitor.js
+          bash scripts/wire-native-monitor.sh
+          test -f cap/csslabs-sdk/build.gradle.kts
+          test -f cap/csslabs-sdk/src/main/java/io/csslabs/sdk/CssLabsMonitor.kt
+          test -f cap/android/app/src/main/java/io/aegis/monitor/NativeBridge.kt
+          grep -q "include ':csslabs-sdk'" cap/android/settings.gradle
+          grep -q "project(':csslabs-sdk')" cap/android/app/build.gradle
+          grep -q "kotlin-android" cap/android/app/build.gradle
+          echo "NATIVE MONITOR WIRED: csslabs-sdk is a Gradle module of the app project"
+          find cap/android/app/src/main/java -name 'MainActivity.kt' -exec cat {} \;
       - name: Build the debug APK
         working-directory: cap/android
         run: |
@@ -565,6 +579,10 @@ jobs:
           fi
           echo "GATE RESULT: PASS"
 
+      - name: Gate the native monitor in the compiled dex
+        run: |
+          set -euo pipefail
+          python3 scripts/gate-native-monitor.py
       - name: Package the APK and its checksum
         run: |
           set -euo pipefail
