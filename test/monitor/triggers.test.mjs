@@ -132,7 +132,7 @@ test("a battery drop is stored as a flag inside the chained observation record",
   assert.deepEqual(codes(second.flags), ["BATTERY_DROP"]);
   const rec = (await store.all()).at(-1);
   assert.equal(rec.type, "OBSERVATION");
-  assert.deepEqual(codes(rec.payload.flags, ["BATTERY_DROP"]);
+  assert.deepEqual(codes(rec.payload.flags), ["BATTERY_DROP"]);
   assert.match(rec.summary, /1 unexplained change/);
   const v = await verifyChain(await store.all());
   assert.equal(v.ok, true);
