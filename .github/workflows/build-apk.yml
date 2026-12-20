@@ -189,8 +189,7 @@ jobs:
             if (/dependencies\s*\{/.test(s)) {
               s = s.replace(/dependencies\s*\{/, function (m) { return m + '\n' + deps; });
             } else {
-              s += '\ndependencies {\n' + deps + '}
-\n';
+              s += '\ndependencies {\n' + deps + '}\n';
             }
             fs.writeFileSync(app, s);
           }
@@ -416,7 +415,7 @@ jobs:
           if [ -z "$CONFIG_ID" ]; then
             echo "GATE FAIL: native/capacitor.config.json declares no appId, so the built identity cannot be checked"
             fail=1
-           elif [ -z "$BUILT_ID" ]; then
+          elif [ -z "$BUILT_ID" ]; then
             echo "::error::could not read applicationId from cap/android/app/build.gradle"
             fail=1
           elif [ "$BUILT_ID" != "$CONFIG_ID" ]; then
