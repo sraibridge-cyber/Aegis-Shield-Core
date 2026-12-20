@@ -62,7 +62,7 @@ The on-device monitor logic now lives in a library module, `csslabs-sdk/` (versi
 | `/free` | Distribution and provenance: cost, distribution, install, honest limits. |
 | `/install` | Install from the browser: Android/Chrome, iOS/Safari, desktop, offline proof. |
 | `/wiring` | Doctrine: what is actually wired, dual seal, five layers, platform limits. |
-| `/selftest` | Self-test console: 41 checks with measured values. |
+| `/selftest` | Self-test console: 46 checks with measured values. |
 | `/self-test` | Alias of `/selftest`; same component. |
 | `/guide` | Plain-language field guide: one record from measurement to export. |
 | `/instance` | Instance identity: hull id, reset boundary, key rotation, backup status. |
@@ -136,7 +136,7 @@ AEGIS records observations and seals them on the device that runs it. It does no
 
 ## Native Android wrapper
 
-The `native/` directory is an additive Capacitor 6 wrapper for the web build. The browser build is the prototype; the APK is the distributable artifact, because it wraps the same web bundle and adds native capabilities the browser sandbox cannot expose. The APK is not local configuration and is not experimental: it is built by `.github/workflows/build-apk.yml` on every push to `main`. That workflow generates the Android project with `npx cap add android` — no `android/` directory is committed to this repository — overlays this repository's `native/plugins`, replaces the app manifest, runs the Gradle build, and fails unless the compiled plugin classes are present in the packaged `classes*.dex`. It pins Capacitor 6 in an isolated build directory and asserts those majors against `native/package.json`, so the wrapper this repository declares and the wrapper CI builds cannot drift apart without failing the build. See `native/README.md` for the local build commands, the provider matrix, and the limits.
+The `native/` directory is an additive Capacitor 6 wrapper for the web build. The browser build is the prototype; the APK is the distributable artifact, because it wraps the same web bundle and adds native capabilities the browser sandbox cannot expose. The APK is not local configuration and is not experimental: it is built by `.github/workflows/build-apk.yml` on every push to `main`. That workflow generates the Android project with `npx cap add android` — no `android/` directory is committed to this repository — overlays this repository's `native/plugins`, replaces the app manifest, runs the Gradle build, and fails unless the compiled plugin classes are present in the packaged `classes*.dex`. It installs the exact `@capacitor` versions that `native/package.json` pins into an isolated build directory and fails the build unless the installed version of every declared package equals its pinned version, so the wrapper this repository declares and the wrapper CI builds cannot drift apart without failing the build. See `native/README.md` for the local build commands, the provider matrix, and the limits.
 
 ## Download and check the APK
 

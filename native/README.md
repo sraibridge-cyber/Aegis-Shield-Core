@@ -20,7 +20,7 @@ The debug APK lands at `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Version pin
 
-`.github/workflows/build-apk.yml` installs `@capacitor/core`, `@capacitor/cli`, `@capacitor/android` and `@capacitor-community/bluetooth-le` at major 6 in an isolated build directory, then asserts every `@capacitor` package declared in `native/package.json` against the major it actually installed. The declarations in this directory therefore have to stay on 6: bumping one without the other fails the build rather than shipping an APK this repository does not describe. The APK registers exactly three plugin classpaths — `BluetoothLe`, `AegisKeystorePlugin` and `HullTelemetryPlugin` — so a plugin declared here but not registered there is not in the shipped APK.
+`.github/workflows/build-apk.yml` installs `@capacitor/core`, `@capacitor/cli`, `@capacitor/android` and `@capacitor-community/bluetooth-le` at the exact versions `native/package.json` pins, in an isolated build directory, then fails the build unless the version it installed for every `@capacitor` package declared in `native/package.json` equals the pinned version. The declarations in this directory therefore have to be exact versions, not ranges: the assertion rejects a range with CAPACITOR FAIL, and a declared version that differs from the installed one fails the build rather than shipping an APK this repository does not describe. The APK registers exactly three plugin classpaths — `BluetoothLe`, `AegisKeystorePlugin` and `HullTelemetryPlugin` — so a plugin declared here but not registered there is not in the shipped APK.
 
 ## Limits
 

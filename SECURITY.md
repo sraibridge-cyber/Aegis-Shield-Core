@@ -2,7 +2,7 @@
 
 ## Assets
 
-- **The local chain.** The records in IndexedDB (`aegis` → `state`), their payloads, and the checkpoint list.
+- **The local chain.** The records in IndexedDB (`aegis44` → `state`), their payloads, and the checkpoint list.
 - **The Seal A key.** An ECDSA P-256 private key generated with `extractable: false`. It signs checkpoint Merkle roots. It cannot be exported or backed up.
 - **The Seal B keeper file.** An optional second ECDSA P-256 key. Its private key is exported only inside a passphrase-encrypted envelope (`format: "aegis44-keeper"`, version 1, PBKDF2-SHA256 310,000 iterations, AES-GCM).
 - **Exported packs and receipts.** JSON files (`kind: "aegis.export"` and `kind: "aegis.receipt"`) plus the `AFFIDAVIT.txt` that accompanies a pack. These are the only copies that survive clearing site data.
@@ -35,10 +35,10 @@ A browser self-test cannot attest to the browser's own integrity. A passing self
 
 ## Telemetry
 
-A clean build from this repository contains no host-injected beacons. The vendor-hosted copy injects an inline `navigator.sendBeacon('/__va', ...)` script and a `__vincen__/collector.js` that beacons page loads, route changes, JS errors and failed requests to `/__vincen__/log`. The vendor host may also inject `window.__VINCEN__` at publish time outside this repository. The app's own `/free` page says "no telemetry" and "Nothing phones home"; that statement is true of a clean build from this repository, not of the vendor-hosted copy. See `README.md` and `REPO-HONESTY-REPORT.md`.
+A clean build from this repository contains no host-injected beacons. The vendor-hosted copy injects an inline `navigator.sendBeacon('/__va', ...)` script and a `__vincen__/collector.js` that beacons page loads, route changes, JS errors and failed requests to `/__vincen__/log`. The vendor host may also inject `window.__VINCEN__` at publish time outside this repository. The app's own `/free` page says "no telemetry" and "Nothing phones home"; that statement is true of a clean build from this repository, not of the vendor-hosted copy. See `README.md`.
 
 ## Reporting a vulnerability
 
-Report security issues privately to: **security@example.com** — replace this placeholder with the maintainer's address before publishing.
+Report security issues privately through GitHub: open this repository's **Security** tab and use **Report a vulnerability** (a private advisory only you and the maintainer can see). If that channel is not available, open an issue asking for a private channel — do not put any detail of the issue in it.
 
 Include the affected route, the browser and version, the steps to reproduce, and whether the issue affects the local chain, the Seal A key, the Seal B keeper file, or an exported pack. Do not include real evidence packs or passphrases in a report.

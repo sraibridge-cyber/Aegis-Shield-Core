@@ -137,7 +137,7 @@ Implementation: `public/assets/index-CL6IUdNY.js`; UI in `public/assets/soul-DJ_
 - AES-GCM-256.
 - PBKDF2-SHA256 at 310,000 iterations.
 - Random 16-byte salt; fresh 12-byte IV per write.
-- IndexedDB database `aegis`, version 1, object stores `state`, `keys`, `vault`.
+- IndexedDB database `aegis44`, version 1, object stores `state`, `keys`, `vault`.
 - localStorage keys: `aegis44.identity.last.v1`, `aegis44.instance.boundary.v1`, `aegis44.clock.lastSeal`.
 - When the vault is armed, the ledger, baseline and settings are encrypted at rest. When it is not armed, the app can run session-only (nothing persisted) or with the ledger in memory.
 

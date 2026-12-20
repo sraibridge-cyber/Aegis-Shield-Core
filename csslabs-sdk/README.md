@@ -10,7 +10,7 @@ It records readings you switch on into a SHA-256 hash-chained local log, checks 
 - It reads no audio, video, screen contents or messages, and reads no other app's data.
 - It does not use the microphone or camera. It counts how many audio recordings and camera uses Android reports, not which apps.
 
-## Integration (10 lines)
+## Integration (9 lines)
 
 ```kotlin
 // build.gradle.kts of your app: implementation(project(":csslabs-sdk"))  (or the AAR)
