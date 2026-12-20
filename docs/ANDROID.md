@@ -6,7 +6,7 @@ It does not detect monitoring. It shows signals consistent with monitoring and r
 
 ## Why a native app, not a Capacitor wrapper
 
-The repository already has a Capacitor wrapper for the AEGIS app, but its build pipeline overlays a manifest that declares `INTERNET`. Capacitor also adds its own permissions. This app needs no network, so it is a small native Kotlin project under `android-monitor/`. It loads the monitor page from files inside the APK, through a local-only WebView, and reads Android settings through one small bridge.
+The repository already has a Capacitor wrapper for the AEGIS app, but its build pipeline overlays a manifest that declares `INTERNET`. Capacitor also adds its own permissions. This app needs no network, so it is a small native Korlin project under `android-monitor/`. It loads the monitor page from files inside the APK, through a local-only WebView, and reads Android settings through one small bridge.
 
 ## Privacy promises, and how they are checked
 
@@ -50,24 +50,14 @@ Android's Settings screens can be opened from the page for accessibility, notifi
 
 ## Getting an APK from the repository
 
-The workflow file is at `ci/android-monitor.workflow.yml`. It is not yet under `.github/workflows/`, because the token used to publish this branch lacked the `workflow` permission. To turn it on, move it once and push:
+Two workflows build the monitor:
 
-```
-mkdir -p .github/workflows && git mv ci/android-monitor.workflow.yml .github/workflows/android-monitor.yml
-```
+- `.github/workflows/aegis-monitor-debug-apk.yml` (`AEGIS Monitor debug APK (feat branches)`) runs on push to any `feat/**` branch and by manual dispatch. It runs the monitor's JavaScript tests, runs the Kotlin unit tests and builds the monitor's debug APK and the CSS Labs SDK AAR, runs the privacy checks and fails if the built APK or AAR manifest declares `INTERNET`, and uploads two workflow artifacts kept 30 days: `aegis-monitor-debug-apk` (`app-debug.apk`, `app-debug.apk.sha256`, `apk-permissions.txt`) and `csslabs-sdk-aar` (`csslabs-sdk-release.aar`, `csslabs-sdk-release.aar.sha256`, `aar-AndroidManifest.xml`). It publishes no Release and no tag.
+- `.github/workflows/build-apk.yml` (`Build AEGIS APK`) runs on every push to `main`. It builds the main AEGIS APK, which also compiles the CSS Labs SDK and `io.aegis.monitor.NativeBridge` into the app and fails unless their classes are in the compiled dex (`scripts/gate-native-monitor.py`), and publishes it to the releases (`apk-latest` and a per-build `apk-...` tag).
 
-(Or paste its contents into a new file in the GitHub web editor, which does not need the permission.)
+`ci/android-monitor.workflow.yml` is an earlier draft of the monitor workflow. It is not under `.github/workflows/` and is not run by GitHub.
 
-Once it is in place, every push to `feat/aegis-android` that touches the Android project runs the workflow `Android monitor`. It:
-
-1. runs the monitor's JavaScript tests;
-2. runs the Kotlin unit tests and builds a debug APK;
-3. runs the privacy checks against the built app;
-4. uploads `app-debug.apk` and its SHA-256 as a workflow artifact, kept 30 days.
-
-To install: open the run in the Actions tab, download the artifact `aegis-monitor-debug-apk`, copy the APK to the phone, and allow installs from that source when Android asks. Check the SHA-256 against the `.sha256` file first.
-
-Debug builds from CI are signed with a key that belongs to the runner, not to you. Android will refuse to install a new debug build over an old one signed by a different key. Uninstall the old app first, which also erases its log. For upgrades that keep the log, use a release build signed with your own key.
+To install the monitor app: open the run in the Actions tab, download the artifact `aegis-monitor-debug-apk`, copy the APK to the phone, and allow installs from that source when Android asks. Check the SHA-256 against the `.sha256` file first.
 
 ## Signing a release with your own key (once)
 
@@ -120,5 +110,5 @@ The first privacy run must come after the build, because it reads the merged man
 ## Status of this first version
 
 - The web monitor, its chain and its tests run in Node and in headless Chrome.
-- The Kotlin code is written and its pure parts have unit tests. It has not been compiled or run in this repository's development environment, which has no JDK or Android SDK. CI is where it is first compiled.
+- The Kotlin code is written and its pure parts have unit tests. It has not been compiled or run in this repository's development environment, which has no JDK or Android SDL. CI is where it is first compiled.
 - The APK has not been installed or run on a phone. Android behaviour of each signal, including which ones Android hides from this app on a given version, needs a device test.

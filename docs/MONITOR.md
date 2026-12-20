@@ -12,13 +12,13 @@ The device monitor is a separate static page at `/monitor/`. It reads only the d
 ## What it does not claim
 
 - It cannot prove that nobody is monitoring the device.
-- A person with access to the browser's storage can delete the log and write a new chain. The chain alone cannot tell that apart from the original. The defence is the head hash: copy it to somewhere other than the device. A rewritten log will have a different head hash.
+- A person with access to the browser's storage can delete the log and write a new chain. The chain alone cannot tell that apart from the original. The defense is the head hash: copy it to somewhere other than the device. A rewritten log will have a different head hash.
 - The timestamps come from the device clock. They are not an external time source.
 - Readings happen only while the page is open and visible.
 
 ## Permissions
 
-All four switches start off. The page works with all of them off; it then only records switch changes.
+All five switches start off. The page works with all of them off; it then only records switch changes.
 
 | Group | Reads | Gate |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ All four switches start off. The page works with all of them off; it then only r
 | Timer regularity | Lateness of a 200 ms timer | Your switch. No browser prompt exists. |
 | Device status | Battery and charging (where shared), connection type, memory, cores, storage used by this site, screen, visibility | Your switch. Many fields are missing on iPhone and some browsers. |
 | Motion | Acceleration from the motion sensor over the last 2 seconds | The browser's prompt where required (iOS), and your switch. |
+| Signals (Android app only) | Accessibility services, notification access, device administrators, user-installed certificates, VPN and proxy, developer options, USB debugging, audio-recording and camera-busy counts | Your switch. Android app only; in a browser the group shows as unavailable. |
 
 If the browser refuses motion access, the refusal is logged and the switch stays off.
 
@@ -51,7 +52,7 @@ If the browser refuses motion access, the refusal is logged and the switch stays
 
 ## Tests
 
-`npm test` runs the Node test suite in `test/monitor/`: 29 tests on the hash chain (including payload, summary, timestamp, deletion, reorder, truncation, and full-rewrite cases) and on consent, gating, scoring and two-tab writes.
+`npm test` runs the Node test suite in `test/monitor/`: 56 tests on the hash chain (including payload, summary, timestamp, deletion, reorder, truncation, and full-rewrite cases), on consent, gating, scoring and two-tab writes, on the signal change flags, and on the device-status and motion change flags — including that a flagged reading is written into the chained observation record and that editing the flag out breaks the chain.
 
 ## Known limits and next steps
 
