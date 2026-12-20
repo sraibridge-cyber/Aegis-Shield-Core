@@ -4,6 +4,7 @@
 
 import { buildRecord, verifyChain, buildExport, FORMAT } from "./chain.js";
 import { signalFlags } from "./signals.js";
+import { vitalFlags, motionFlags } from "./triggers.js";
 
 // `signals` exists only in the Android app (device settings and indicators).
 export const GROUPS = ["clock", "timing", "vitals", "motion", "signals"];
@@ -46,6 +47,8 @@ export function createMonitor({ store, collectors, now = () => Date.now(), inter
   let grants = { ...DEFAULT_GRANTS };
   let prevClock = null;
   let lastSignals = undefined; // undefined: not loaded from the chain yet; null: no baseline
+  let lastVitals = undefined;
+  let lastMotion = undefined;
   let busy = false;
   let sampleCount = 0;
 
@@ -63,6 +66,18 @@ export function createMonitor({ store, collectors, now = () => Date.now(), inter
       }
     }
     lastSignals = base;
+    return base;
+  }
+
+  // The last vitals or motion reading in the chain, so a change is measured
+  // against the last recorded one and survives a reload.
+  async function chainBaseline(group) {
+    let base = null;
+    for (const r of await store.all()) {
+      if (r.type === "OBSERVATION" && r.payload && r.payload.readings && r.payload.readings[group]) {
+        base = r.payload.readings[group];
+      }
+    }
     return base;
   }
 
@@ -199,6 +214,16 @@ export function createMonitor({ store, collectors, now = () => Date.now(), inter
         const base = await signalBaseline();
         for (const f of signalFlags(base, readings.signals)) flags.push(f);
         lastSignals = readings.signals;
+      }
+      if (readings.vitals) {
+        if (lastVitals === undefined) lastVitals = await chainBaseline("vitals");
+        for (const f of vitalFlags(lastVitals, readings.vitals)) flags.push(f);
+        lastVitals = readings.vitals;
+      }
+      if (readings.motion) {
+        if (lastMotion === undefined) lastMotion = await chainBaseline("motion");
+        for (const f of motionFlags(lastMotion, readings.motion)) flags.push(f);
+        lastMotion = readings.motion;
       }
 
       const mu = coherence(dims);
