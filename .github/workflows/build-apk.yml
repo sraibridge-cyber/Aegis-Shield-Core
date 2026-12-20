@@ -27,6 +27,19 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Run the monitor test suite
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(test/monitor/*.test.mjs)
+          echo "monitor test files: ${#files[@]}"
+          printf '  %s\n' "${files[@]}"
+          if [ "${#files[@]}" -lt 4 ]; then
+            echo "::error::expected at least 4 monitor test files, found ${#files[@]}"
+            exit 1
+          fi
+          npm test
+
       - name: Verify the repo's native plugin sources
         run: |
           set -euo pipefail
