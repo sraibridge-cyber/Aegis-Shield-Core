@@ -2,6 +2,8 @@
 
 AEGIS is a local, offline-capable browser application for recording observations and sealing them on the device that runs it. It has 15 routes, no server, no account, and no vendor key. The running app is the static bundle in `public/`; the `src/` directory is the Vincen template scaffold and is not part of the AEGIS runtime.
 
+Built by Kyle S. Whitlock (Complex System Sanity Labs). Licence and copyright are in `LICENSE`.
+
 ## What this is
 
 AEGIS is a static, local-first browser instrument for recording observations and sealing them on the device that runs it. It has 15 routes, no backend, no account, and no vendor key. The runtime is a prebuilt static bundle in `public/assets/`; the repository also contains the Vincen template scaffold in `src/`, which is not part of the AEGIS runtime.
@@ -20,6 +22,31 @@ The app's own `/free` page says "no telemetry" and "Nothing phones home". That s
 - It does not attest to the trustworthiness of the device, browser, operating system, or extensions it runs on. A passing self-test proves only that specific code paths returned specific values in that browser at that moment.
 - It does not provide a recovery service. There is no account, no vendor key, and no server-side copy.
 - It does not make the vendor-hosted copy beacon-free. The vendor-hosted copy injects the beacons listed below; a clean build from this repository does not.
+
+## Reading the first screen
+
+The first screen shows several status lines that look like warnings. Here is what each one means.
+
+- **NEW INSTANCE ON THIS BROWSER.** The app found no identity stored for this browser. That is the normal result on the first visit, on a new device, or in a new browser. Nothing was replaced. Older releases labelled this case "INSTANCE IDENTITY CHANGED", which read as an alarm for no reason.
+- **INSTANCE IDENTITY CHANGED.** The identity stored for this browser no longer matches the key it holds now. This is the one to take seriously. Common causes are cleared browser data, switching browsers, or restoring a backup. Records sealed before the change do not continue the new chain.
+- **NO READING YET** and **NOT SET.** Nothing has been measured yet, and no vault passphrase is set. These are empty states, not failures. Set a passphrase in `/soul` to seal the vault.
+- **FAIL in the session audit.** The audit counts real network calls and third-party origins it can see from the page. The vendor-hosted copy loads an analytics script and sends a beacon, so those rows fail there. A clean build from this repository does not add them. The FAIL lines report what the page can observe. They do not mean the app's own code is broken.
+
+## Device monitor (`/monitor/`)
+
+A separate page at `/monitor/` reads only the device readings you switch on (clock agreement, timer regularity, device status, motion), seals each reading into a SHA-256 hash chain on the device, and shows whether the chain verifies. It can export the log and check an exported file. It works with every switch off. It does not detect monitoring and cannot prove that nobody is monitoring the device. See `docs/MONITOR.md` for the permissions, the scoring layer, what the browser cannot reach, and how to verify a log.
+
+## Android app: SIMM (System Information Metrics Monitor)
+
+`android-monitor/` is a native Android app that runs the same monitor on the phone. It adds switch-controlled signals that Android exposes: accessibility services, notification access, device administrators, user-installed certificates, VPN and proxy settings, developer options, and whether another app is recording audio or using a camera (counts only, no app names).
+
+The app is built on the CSS Labs Android SDK (`csslabs-sdk/`), a reusable library with the same hash-chained log, the device-signal readers, the consent layer and a scoring interface for the CC and SS framework. See `csslabs-sdk/README.md`.
+
+It declares no internet permission. Its manifest permits only `ACCESS_NETWORK_STATE`, which lets it ask whether a VPN or proxy is set and does not allow sending anything. `scripts/check-android-privacy.sh` checks the built manifest, the bundled web files and the sources. It cannot prove that no one is monitoring the phone, and it cannot see which app is using the microphone or camera. See `docs/ANDROID.md` for what Android hides, how to install a build from the repository's workflow artifacts, and how to sign and publish a release.
+
+## CSS Labs Android SDK
+
+The on-device monitor logic now lives in a library module, `csslabs-sdk/` (version 0.1.0). SIMM is its sample app. The SDK keeps the same promise: its manifest declares only `ACCESS_NETWORK_STATE`, it has no network dependency, and it sends nothing off the phone. See `csslabs-sdk/README.md` for the API and a 10-line example.
 
 ## Routes
 

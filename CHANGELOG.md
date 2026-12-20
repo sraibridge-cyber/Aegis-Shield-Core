@@ -1,4 +1,49 @@
-# Changelog
+## CSS Labs Android SDK 0.1.0, branch feat/css-android-sdk
+
+### Added
+
+- `csslabs-sdk/` — an Android library (AAR) holding the reusable monitor parts: the SHA-256 hash-chained append-only log with verification and export, opt-in device-signal readers (accessibility services, notification access, device administrators, user certificates, VPN and proxy, developer options, audio-recording and camera-busy counts), a consent layer where everything starts off and can be revoked, and a `CoherenceScorer` interface for the CC and SS layer.
+- The CC and SS scorer ships as an interface with no mapping onto device signals and no threshold. `NoScorer` computes nothing, and any value a scorer produces is marked uncalibrated.
+- Unit tests for the chain, including tamper detection, the file store, signal change flags, consent, and the scoring formula.
+- The AAR build in `ci/android-monitor.workflow.yml` builds the SDK and uploads it as an artifact.
+- `scripts/check-android-privacy.sh` checks the SDK manifest, its sources for network APIs, and its dependencies for anything outside address or analytics code.
+
+### Changed
+
+- `android-monitor/` now uses the SDK. Its own signal and log code moved into the library.
+
+### Not included
+
+- No package-registry publishing and no public release.
+
+## Android app (SIMM, formerly AEGIS Monitor), branch feat/aegis-android
+
+### Added
+
+- `android-monitor/` — native Kotlin app (`io.aegis.monitor`). No INTERNET permission. Loads the monitor page from files inside the APK through a local-only WebView, and reads Android settings through a read-only bridge.
+- A `signals` switch in the monitor: accessibility services, notification access, device administrators, user-installed certificates, VPN and proxy, developer options, and audio-recording and camera-busy counts. Off by default, and shown as Android-only in a browser.
+- `signalFlags` (`public/monitor/signals.js`): plain flags for changes between readings. Its tests are in `test/monitor/signals.test.mjs`.
+- `scripts/check-android-privacy.sh` — fails the build on extra permissions, outside addresses in web files, network APIs in Kotlin, or unlisted dependencies.
+- `ci/android-monitor.workflow.yml` — the workflow (runs the tests, builds a debug APK, uploads it as an artifact; creates no Release or tag; manual secret-based signed build). Move it to `.github/workflows/android-monitor.yml` to enable it. See docs/ANDROID.md.
+- `docs/ANDROID.md` — installing from artifacts, signing with your own key, publishing a release yourself.
+
+## Device monitor (`/monitor/`), branch feat/aegis-device-monitor
+
+### Added
+
+- `public/monitor/` — a separate static page: permission switches for clock agreement, timer regularity, device status and motion (all off by default); hash-chained, append-only local log with a verifier; export and file check; a consistency index μ (uncalibrated) and rule and gate status.
+- `test/monitor/` — Node tests for the hash chain (tamper, deletion, reorder, truncation, full rewrite) and for consent, gating and two-tab writes. Run with `npm test`.
+- `docs/MONITOR.md` — permissions, scoring layer, limits, and how to verify a log by hand.
+
+### Changed
+
+- `public/service-worker.js` — precache list includes the monitor files; monitor navigations are served the monitor page; cache version bumped to `monitor-1`.
+- `package.json` — adds the `test` script.
+- `README.md` — short section pointing to the monitor page.
+
+### Not changed
+
+- The shipped AEGIS bundle, the public key, the receipts, the ledger, and the main AEGIS routes.
 
 ## 2026-10-26 — Segment 3: Hull Access native capability bridge
 
