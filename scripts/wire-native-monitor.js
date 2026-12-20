@@ -2,7 +2,7 @@
 // Patches the generated Capacitor Android project (cap/android) so it compiles
 // the CSS Labs SDK and the native monitor bridge into the AEGIS app.
 // Run by scripts/wire-native-monitor.sh after `npx cap add android`.
-const fs = require('fs');
+import fs from 'node:fs';
 
 const fail = (m) => { console.error('::error::' + m); process.exit(1); };
 const cfg = JSON.parse(fs.readFileSync('native/capacitor.config.json', 'utf8'));
