@@ -48,9 +48,22 @@ class CssLabsMonitor private constructor(private val core: CssLabsCore) {
         fun open(context: Context, scorer: CoherenceScorer = NoScorer): CssLabsMonitor {
             val app = context.applicationContext
             val indicators = IndicatorWatch(app)
-            indicators.start()
             val log = FileLogStore(File(app.filesDir, "csslabs/chain.jsonl"))
             val core = CssLabsCore(log, PrefsConsent(app), AndroidSignalSource(app, indicators), scorer)
+            // Android reports the moment audio or camera state changes. Take a
+            // reading then, so a change that falls between two samples is still
+            // recorded. With the indicators signal not granted, nothing is read.
+            indicators.onChanged = {
+                if (Signal.INDICATORS in core.grantedSignals()) {
+                    try {
+                        core.sample()
+                    } catch (e: Exception) {
+                        // A failed write must not take the app down; the next
+                        // sample still reads and records.
+                    }
+                }
+            }
+            indicators.start()
             return CssLabsMonitor(core)
         }
 

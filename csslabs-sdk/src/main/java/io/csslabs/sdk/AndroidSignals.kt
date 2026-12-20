@@ -20,7 +20,7 @@ import java.util.Collections
 // app are reported as "not visible to this app" rather than guessed.
 class AndroidSignalSource(private val context: Context, private val indicators: IndicatorWatch) : SignalSource {
 
-    override fun read(signal: Signal): Map<String, Any?> {
+    override fun read(signal: Signal): Map[String, Any?] {
         val cr = context.contentResolver
         return when (signal) {
             Signal.ACCESSIBILITY -> mapOf(
@@ -58,7 +58,7 @@ class AndroidSignalSource(private val context: Context, private val indicators: 
 
     // Counts and SHA-256 fingerprints of user-installed certificates. The
     // certificate contents are not stored.
-    private fun readUserCa(): Map<String, Any?>? {
+    private fun readUserCa(): Map[String, Any?]? {
         return try {
             val store = KeyStore.getInstance("AndroidCAStore")
             store.load(null)
@@ -93,13 +93,16 @@ class AndroidSignalSource(private val context: Context, private val indicators: 
 // Counts active audio recordings and cameras that are not free to this app,
 // using Android's availability callbacks. They report THAT something is
 // recording or busy, not which app. This SDK never uses the microphone or camera.
-// The callbacks run only while the process is alive.
+// The callbacks run only while the process is alive. After a callback changes a
+// count, `onChanged` is called, so the SDK can record the moment it happened
+// instead of waiting for the next sample.
 class IndicatorWatch(context: Context) {
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val cameras = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
     private val lock = Any()
-    private val unavailable = HashSet<String>()
+    private val unavailable = HashSet[String]()
     @Volatile private var micClients: Int? = null
+    @Volatile var onChanged: (() -> Unit)? = null
     private var started = false
 
     fun start() {
@@ -114,17 +117,20 @@ class IndicatorWatch(context: Context) {
             null
         }
         audio.registerAudioRecordingCallback(object : AudioManager.AudioRecordingCallback() {
-            override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
+            override fun onRecordingConfigChanged(configs: MutableList[AudioRecordingConfiguration]) {
                 micClients = configs.size
+                onChanged?.invoke()
             }
         }, handler)
         cameras.registerAvailabilityCallback(object : CameraManager.AvailabilityCallback() {
             override fun onCameraAvailable(cameraId: String) {
                 synchronized(lock) { unavailable.remove(cameraId) }
+                onChanged?.invoke()
             }
 
             override fun onCameraUnavailable(cameraId: String) {
                 synchronized(lock) { unavailable.add(cameraId) }
+                onChanged?.invoke()
             }
         }, handler)
     }
