@@ -1,1 +1,151 @@
-__PLACEHOLDER__
+name: Build AEGIS APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-publish
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Run the monitor test suite
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(test/monitor/*.test.mjs)
+          echo "monitor test files: ${#files[@]}"
+          printf '  %s\n' "${files[@]}"
+          if [ "${#files[@]}" -lt 4 ]; then
+            echo "::error::expected at least 4 monitor test files, found ${#files[@]}"
+            exit 1
+          fi
+          npm test
+
+      - name: Verify the repo's native plugin sources
+        run: |
+          set -euo pipefail
+          missing=0
+          for f in \
+            native/plugins/aegis-keystore/android/build.gradle \
+            native/plugins/aegis-keystore/android/src/main/java/io/aegis/keystore/AegisKeystorePlugin.java \
+            native/plugins/aegis-keystore/android/src/main/java/io/aegis/keystore/EcdsaDer.java \
+            native/plugins/hull-telemetry/android/build.gradle \
+            native/plugins/hull-telemetry/android/src/main/java/io/aegis/telemetry/HullTelemetryPlugin.java; do
+            if [ -f "$f" ]; then
+              echo "PRESENT: $f"
+            else
+              echo "ABSENT: $f"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Native plugin sources are missing from main; refusing to build a plugin-less APK."
+            exit 1
+          fi
+          for g in native/plugins/aegis-keystore/android/build.gradle native/plugins/hull-telemetry/android/build.gradle; do
+            for need in com.android.library namespace; do
+              if grep -q "$need" "$g"; then
+                echo "PLUGIN PREREQT OK: $g declares $need"
+              else
+                echo "::error::$g is missing $need; the build would fail with an opaque Gradle error."
+                exit 1
+              fi
+            done
+          done
+
+      - name: Stage the built web bundle
+        run: |
+          set -euo pipefail
+          rm -rf cap
+          mkdir -p cap
+          cp -r src/web cap/web 2>/dev/null || true
+          cp -r public cap/public
+          cp package.json cap/package.json 2>/dev/null || true
+          ls -la cap
+
+      - name: Assemble the Capacitor webDir
+        run: |
+          rm -rf cap/www
+          mkdir -p cap/www
+          cp index.html cap/www/index.html
+          cp -r public/. cap/www/
+          # The repo-root index.html copied above is the authoritative app shell.
+          # public/ must not carry a second one: if it did, the copy above would be
+          # silently overwritten and the packaged app would ship a different shell than
+          # the one the checks below inspect. Assert the outcome, never assume it.
+          if cmp -s index.html cap/www/index.html; then
+            echo "SHELL IDENTITY OK: cap/www/index.html is byte-identical to the repo-root index.html"
+          else
+            echo "::error::cap/www/index.html is not byte-identical to the repo-root index.html - a file under public/ has overwritten the app shell"; exit 1
+          fi
+          # TypeScript declaration files have no runtime role. They are not worth shipping
+          # inside the distributed binary, so prune them here and report exactly what went.
+          stripped=$(find cap/www -type f -name '*.d.ts' | sort)
+          if [ -n "$stripped" ]; then
+            printf 'pruning non-runtime declaration files from the packaged web root:\n%s\n' "$stripped"
+            find cap/www -type f -name '*.d.ts' -delete
+          else
+            echo "no non-runtime declaration files staged"
+          fi
+          if [ -n "$(find cap/www -type f -name '*.d.ts')" ]; then
+            echo "::error::declaration files are still present in the packaged web root"; exit 1
+          fi
+          test -f cap/www/index.html || { echo "::error::cap/www/index.html is missing - the repo-root index.html was not copied"; exit 1; }
+          ls cap/www/assets/index-*.js >/dev/null || { echo "::error::cap/www/assets/index-*.js is missing from the shipped bundle"; exit 1; }
+          ref=$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' index.html | head -n1 || true)
+          if [ -n "$ref" ]; then test -f "cap/www/$ref" || { echo "::error::index.html references $ref but that file is not in the packaged webDir"; exit 1; }; echo "entry bundle referenced by index.html: $ref"; fi
+          test -f cap/www/manifest.json || { echo "::error::cap/www/manifest.json is missing"; exit 1; }
+          test -f cap/www/service-worker.js || { echo "::error::cap/www/service-worker.js is missing - without it the installed app is not offline-capable after the first load, which is a stated promise of the app"; exit 1; }
+          echo "ASSEMBLED cap/www:"; ls -la cap/www
+          echo "asset count: $(ls cap/www/assets | wc -l)"
+
+      - name: Install Capacitor in an isolated project directory
+        working-directory: cap
+        run: |
+          set -euo pipefail
+          # The install list is read from native/package.json. A hand-typed list with
+          # floating tags is what let the wrapper move 6.2.2 -> 6.2.4 between two
+          # builds while every gate still reported OK.
+          node -e 'const fs=require("fs"),p=require("path");const d=JSON.parse(fs.readFileSync(p.join(process.env.GITHUB_WORKSPACE,"native","package.json"),"utf8"));const a=Object.assign({},d.dependencies||{},d.devDependencies||{});const k=Object.keys(a).filter(function(x){return x.indexOf("@capacitor")===0});if(!k.length){console.error("::error::native/package.json declares no @capacitor package");process.exit(1)}console.log(k.map(function(x){return x+"@"+a[x]}).join(" "))' > /tmp/capacitor-install-args.txt
+          cat /tmp/capacitor-install-args.txt
+          npm install --no-audit --no-fund --legacy-peer-deps $(cat /tmp/capacitor-install-args.txt)
+
+      - name: Assert the Capacitor versions this build installs equal the versions native/package.json pins
+        working-directory: cap
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const decl = JSON.parse(fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE, 'native', 'package.json'), 'utf8'));
+          const wanted = Object.assign({}, decl.dependencies || {}, decl.devDependencies || {});
+          const pkgs = Object.keys(wanted).filter((k) => k.indexOf('@capacitor') === 0);
+          if (pkgs.length === 0) { console.error('::error::native/package.json declares no @capacitor package'); process.exit(1); }
+          const EXACT = /^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/;
+          let bad = 0;
+          for (const p of pkgs) {
+            const spec = String(wanted[p]);
+            if (!EXACT.test(spec)) { console.error('CAPACITOR FAIL: ' + p + ' is declared as "' + spec + '", a range and not an exact version; pin the exact version in native/package.json'); bad = 1; continue; }
+            const pj = path.join('node_modules', p, 'package.json');
+            if (!fs.existsSync(pi)) { console.error('CAPACITOR FAIL: ' + p + ' is pinned to ' + spec + ' in native/package.json but this build does not install it, so the wrapper this repository declares and the wrapper this APK is built from are not the same'); bad = 1; continue; }
+            const got = JSON.parse(fs.readFileSync(pj, 'utf8')).version;
+    
