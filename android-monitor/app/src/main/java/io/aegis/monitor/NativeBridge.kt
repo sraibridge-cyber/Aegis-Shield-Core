@@ -20,9 +20,12 @@ class NativeBridge(private val activity: Activity, private val monitor: CssLabsM
     fun readSignals(): String = CsJson.canonical(monitor.sample().reading)
 
     // The page's single "Device signals" switch turns all signals on or off.
+    // Switching them on also starts the foreground service that keeps reading
+    // them while the app is not on screen; switching them off stops it.
     @JavascriptInterface
     fun setSignalConsent(on: Boolean): Boolean {
         monitor.setConsent(Signal.values().toList(), on)
+        if (on) MonitorService.start(activity) else MonitorService.stop(activity)
         return true
     }
 

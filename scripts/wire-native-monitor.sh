@@ -9,7 +9,7 @@
 #   4. replaces the generated MainActivity.java with a Kotlin MainActivity that opens
 #      CssLabsMonitor and attaches io.aegis.monitor.NativeBridge to the Capacitor WebView
 #      as window.AegisNative
-#   5. copies android-monitor/.../NativeBridge.kt into the app source tree
+#   5. copies android-monitor/.../NativeBridge.kt and MonitorService.kt into the app source tree
 set -euo pipefail
 
 if [ ! -f native/capacitor.config.json ]; then
@@ -21,6 +21,13 @@ rm -rf cap/csslabs-sdk
 cp -r csslabs-sdk cap/csslabs-sdk
 mkdir -p cap/android/app/src/main/java/io/aegis/monitor
 cp android-monitor/app/src/main/java/io/aegis/monitor/NativeBridge.kt cap/android/app/src/main/java/io/aegis/monitor/NativeBridge.kt
+cp android-monitor/app/src/main/java/io/aegis/monitor/MonitorService.kt cap/android/app/src/main/java/io/aegis/monitor/MonitorService.kt
+for f in NativeBridge.kt MonitorService.kt; do
+  if [ ! -f "cap/android/app/src/main/java/io/aegis/monitor/$f" ]; then
+    echo "::error::$f was not copied into the app source tree, so the monitor code this build compiles would be incomplete"
+    exit 1
+  fi
+done
 
 node scripts/wire-native-monitor.js
 
@@ -28,4 +35,4 @@ echo "--- settings.gradle ---"
 cat cap/android/settings.gradle
 echo "--- kotlin and csslabs wiring ---"
 grep -n "kotlin\|csslabs" cap/android/build.gradle cap/android/app/build.gradle || true
-find cap/android/app/src/main/java -name 'MainActivity.*' -o -name 'NativeBridge.kt'
+find cap/android/app/src/main/java -name 'MainActivity.*' -o -name 'NativeBridge.kt' -o -name 'MonitorService.kt'
